@@ -1,0 +1,16 @@
+{
+  "name": "maxtube-web",
+  "compatibility_date": "2026-12-25",
+  "main": "worker.ts",
+  "assets": {
+    "directory": "./out",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application"
+  },
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  }
+}

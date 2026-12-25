@@ -1,0 +1,214 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// - Collection /downloads/{downloadId} ->
+//     ownerId: string (required, immutable, == request.auth.uid, size 1..128)
+//     jobId: string (required, immutable, ^[a-zA-Z0-9_-]+$, size 1..128)
+//     sourceUrl: string (required, http/https URL, size <= 2048)
+//     title: string (required, size 1..300)
+//     uploader: string (optional, size <= 200)
+//     mediaType: string (required, 'video' | 'audio')
+//     format: string (required, 'mp4' | 'webm' | 'mp3' | 'm4a' | 'opus')
+//     quality: string (optional, size <= 64)
+//     status: string (required, 'queued' | 'extracting' | 'converting' | 'completed' | 'failed' | 'canceled')
+//     durationSeconds: number (optional, >= 0)
+//     fileSizeBytes: number (optional, >= 0)
+//     thumbnailUrl: string (optional, size <= 2048)
+//     createdAt: string (required, immutable, size 1..64)
+// - Collection /searches/{searchId} ->
+//     ownerId: string (required, immutable, == request.auth.uid, size 1..128)
+//     query: string (required, size 1..1024)
+//     kind: string (required, 'search' | 'url')
+//     createdAt: string (required, immutable, size 1..64)
+// - Collection /preferences/{userId} (ID: userId) ->
+//     ownerId: string (required, immutable, == userId, size 1..128)
+//     theme: string (required, 'dark' | 'light')
+//     defaultVideoFormat: string (required, 'mp4' | 'webm')
+//     defaultAudioFormat: string (required, 'mp3' | 'm4a' | 'opus')
+//     defaultQuality: string (required, '2160p' | '1440p' | '1080p' | '720p' | '480p' | '360p' | 'best' | 'audio')
+//     autoConvertAudio: bool (optional)
+//     updatedAt: string (required, size 1..64)
+//
+// Access Matrix:
+// - /downloads/{downloadId} ->
+//     get, list: owner (resource.data.ownerId == request.auth.uid)
+//     create: authenticated owner (request.resource.data.ownerId == request.auth.uid && isValidDownloadRecord)
+//     update: owner -> mutable: sourceUrl, title, uploader, mediaType, format, quality, status, durationSeconds, fileSizeBytes, thumbnailUrl (immutable: ownerId, jobId, createdAt; validated by isValidDownloadRecord)
+//     delete: owner (resource.data.ownerId == request.auth.uid)
+// - /searches/{searchId} ->
+//     get, list: owner (resource.data.ownerId == request.auth.uid)
+//     create: authenticated owner (request.resource.data.ownerId == request.auth.uid && isValidSearchHistoryItem)
+//     update: owner -> mutable: query, kind (immutable: ownerId, createdAt; validated by isValidSearchHistoryItem)
+//     delete: owner (resource.data.ownerId == request.auth.uid)
+// - /preferences/{userId} ->
+//     get, list, delete: owner (isOwner(userId))
+//     create: owner (isOwner(userId) && request.resource.data.ownerId == userId && isValidUserPreference)
+//     update: owner -> mutable: theme, defaultVideoFormat, defaultAudioFormat, defaultQuality, autoConvertAudio, updatedAt (immutable: ownerId; validated by isValidUserPreference)
+// - All other paths -> denied by default
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidUrl(url) {
+      return url is string
+        && url.size() <= 2048
+        && (url.matches('^https://.*') || url.matches('^http://.*'));
+    }
+
+    function isValidDownloadRecord(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'jobId',
+          'sourceUrl',
+          'title',
+          'mediaType',
+          'format',
+          'status',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'jobId',
+          'sourceUrl',
+          'title',
+          'uploader',
+          'mediaType',
+          'format',
+          'quality',
+          'status',
+          'durationSeconds',
+          'fileSizeBytes',
+          'thumbnailUrl',
+          'createdAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() > 0
+        && data.ownerId.size() <= 128
+        && data.jobId is string
+        && data.jobId.size() > 0
+        && data.jobId.size() <= 128
+        && data.jobId.matches('^[a-zA-Z0-9_-]+$')
+        && isValidUrl(data.sourceUrl)
+        && data.title is string
+        && data.title.size() > 0
+        && data.title.size() <= 300
+        && (!('uploader' in data) || (data.uploader is string && data.uploader.size() <= 200))
+        && data.mediaType is string
+        && data.mediaType in ['video', 'audio']
+        && data.format is string
+        && data.format in ['mp4', 'webm', 'mp3', 'm4a', 'opus']
+        && (!('quality' in data) || (data.quality is string && data.quality.size() <= 64))
+        && data.status is string
+        && data.status in ['queued', 'extracting', 'converting', 'completed', 'failed', 'canceled']
+        && (!('durationSeconds' in data) || (data.durationSeconds is number && data.durationSeconds >= 0))
+        && (!('fileSizeBytes' in data) || (data.fileSizeBytes is number && data.fileSizeBytes >= 0))
+        && (!('thumbnailUrl' in data) || (data.thumbnailUrl is string && data.thumbnailUrl.size() <= 2048))
+        && data.createdAt is string
+        && data.createdAt.size() > 0
+        && data.createdAt.size() <= 64;
+    }
+
+    function isValidSearchHistoryItem(data) {
+      return data.keys().hasAll(['ownerId', 'query', 'kind', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'query', 'kind', 'createdAt'])
+        && data.ownerId is string
+        && data.ownerId.size() > 0
+        && data.ownerId.size() <= 128
+        && data.query is string
+        && data.query.size() > 0
+        && data.query.size() <= 1024
+        && data.kind is string
+        && data.kind in ['search', 'url']
+        && data.createdAt is string
+        && data.createdAt.size() > 0
+        && data.createdAt.size() <= 64;
+    }
+
+    function isValidUserPreference(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'theme',
+          'defaultVideoFormat',
+          'defaultAudioFormat',
+          'defaultQuality',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'theme',
+          'defaultVideoFormat',
+          'defaultAudioFormat',
+          'defaultQuality',
+          'autoConvertAudio',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() > 0
+        && data.ownerId.size() <= 128
+        && data.theme is string
+        && data.theme in ['dark', 'light']
+        && data.defaultVideoFormat is string
+        && data.defaultVideoFormat in ['mp4', 'webm']
+        && data.defaultAudioFormat is string
+        && data.defaultAudioFormat in ['mp3', 'm4a', 'opus']
+        && data.defaultQuality is string
+        && data.defaultQuality in ['2160p', '1440p', '1080p', '720p', '480p', '360p', 'best', 'audio']
+        && (!('autoConvertAudio' in data) || data.autoConvertAudio is bool)
+        && data.updatedAt is string
+        && data.updatedAt.size() > 0
+        && data.updatedAt.size() <= 64;
+    }
+
+    match /downloads/{downloadId} {
+      allow get, list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidDownloadRecord(request.resource.data);
+      allow update: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && request.resource.data.ownerId == request.auth.uid
+        && areImmutableFieldsUnchanged(['ownerId', 'jobId', 'createdAt'])
+        && isValidDownloadRecord(request.resource.data);
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /searches/{searchId} {
+      allow get, list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidSearchHistoryItem(request.resource.data);
+      allow update: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && request.resource.data.ownerId == request.auth.uid
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt'])
+        && isValidSearchHistoryItem(request.resource.data);
+      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /preferences/{userId} {
+      allow get, list, delete: if isOwner(userId);
+      allow create: if isOwner(userId)
+        && request.resource.data.ownerId == userId
+        && isValidUserPreference(request.resource.data);
+      allow update: if isOwner(userId)
+        && request.resource.data.ownerId == userId
+        && areImmutableFieldsUnchanged(['ownerId'])
+        && isValidUserPreference(request.resource.data);
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,155 @@
+{
+  "entities": {
+    "DownloadRecord": {
+      "title": "DownloadRecord",
+      "description": "User's persisted download history and library metadata",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the record owner",
+          "maxLength": 128
+        },
+        "jobId": {
+          "type": "string",
+          "description": "Backend job identifier",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "sourceUrl": {
+          "type": "string",
+          "description": "Source media URL",
+          "maxLength": 2048
+        },
+        "title": {
+          "type": "string",
+          "description": "Media title",
+          "maxLength": 300
+        },
+        "uploader": {
+          "type": "string",
+          "description": "Creator or channel name",
+          "maxLength": 200
+        },
+        "mediaType": {
+          "type": "string",
+          "description": "video or audio",
+          "pattern": "^(video|audio)$"
+        },
+        "format": {
+          "type": "string",
+          "description": "Target format (mp4, webm, mp3, m4a, opus)",
+          "pattern": "^(mp4|webm|mp3|m4a|opus)$"
+        },
+        "quality": {
+          "type": "string",
+          "description": "Requested quality label",
+          "maxLength": 64
+        },
+        "status": {
+          "type": "string",
+          "description": "Job status",
+          "pattern": "^(queued|extracting|converting|completed|failed|canceled)$"
+        },
+        "durationSeconds": {
+          "type": "number",
+          "description": "Media duration in seconds"
+        },
+        "fileSizeBytes": {
+          "type": "number",
+          "description": "Output file size in bytes"
+        },
+        "thumbnailUrl": {
+          "type": "string",
+          "description": "Thumbnail image URL",
+          "maxLength": 2048
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "ISO 8601 creation timestamp",
+          "maxLength": 64
+        }
+      },
+      "required": ["ownerId", "jobId", "sourceUrl", "title", "mediaType", "format", "status", "createdAt"]
+    },
+    "SearchHistoryItem": {
+      "title": "SearchHistoryItem",
+      "description": "User's recent search or URL inspection query",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner",
+          "maxLength": 128
+        },
+        "query": {
+          "type": "string",
+          "description": "Search query or URL",
+          "maxLength": 1024
+        },
+        "kind": {
+          "type": "string",
+          "description": "search or url",
+          "pattern": "^(search|url)$"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "ISO 8601 timestamp",
+          "maxLength": 64
+        }
+      },
+      "required": ["ownerId", "query", "kind", "createdAt"]
+    },
+    "UserPreference": {
+      "title": "UserPreference",
+      "description": "User UI and downloader preferences keyed by UID",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID matching document ID",
+          "maxLength": 128
+        },
+        "theme": {
+          "type": "string",
+          "description": "dark or light",
+          "pattern": "^(dark|light)$"
+        },
+        "defaultVideoFormat": {
+          "type": "string",
+          "pattern": "^(mp4|webm)$"
+        },
+        "defaultAudioFormat": {
+          "type": "string",
+          "pattern": "^(mp3|m4a|opus)$"
+        },
+        "defaultQuality": {
+          "type": "string",
+          "pattern": "^(2160p|1440p|1080p|720p|480p|360p|best|audio)$"
+        },
+        "autoConvertAudio": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": ["ownerId", "theme", "defaultVideoFormat", "defaultAudioFormat", "defaultQuality", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/downloads/{downloadId}": {
+      "schema": "DownloadRecord",
+      "description": "User-owned download history and library records"
+    },
+    "/searches/{searchId}": {
+      "schema": "SearchHistoryItem",
+      "description": "User-owned recent searches and URL inspections"
+    },
+    "/preferences/{userId}": {
+      "schema": "UserPreference",
+      "description": "User-owned MaxTube preferences"
+    }
+  }
+}

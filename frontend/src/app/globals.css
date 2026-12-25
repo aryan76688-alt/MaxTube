@@ -1,0 +1,123 @@
+@import "tailwindcss";
+
+:root {
+  --bg-base: #131316;
+  --bg-elevated: #1b1b20;
+  --text-primary: #f5f5f7;
+  --text-secondary: #a1a1aa;
+  --text-muted: #71717a;
+  --brand-orange: #ff6b00;
+  --brand-amber: #ff8a00;
+  --brand-gold: #ffb000;
+  --glass-bg: rgba(255, 255, 255, 0.03);
+  --glass-bg-hover: rgba(255, 255, 255, 0.06);
+  --glass-border: rgba(255, 255, 255, 0.11);
+  --glass-border-strong: rgba(255, 138, 0, 0.42);
+  --glass-text: #f5f5f7;
+  --danger: #ef4444;
+  --success: #22c55e;
+  color-scheme: dark;
+}
+
+html.light {
+  --bg-base: #f4efe6;
+  --bg-elevated: #ebe3d5;
+  --text-primary: #18181b;
+  --text-secondary: #52525b;
+  --text-muted: #71717a;
+  --brand-orange: #ff6b00;
+  --brand-amber: #ff8a00;
+  --brand-gold: #e69500;
+  --glass-bg: rgba(255, 255, 255, 0.18);
+  --glass-bg-hover: rgba(255, 255, 255, 0.3);
+  --glass-border: rgba(24, 24, 27, 0.12);
+  --glass-border-strong: rgba(255, 107, 0, 0.48);
+  --glass-text: #18181b;
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background-color: var(--bg-base);
+  color: var(--text-primary);
+  font-family: var(--font-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+/* Transparent surface layer for WebGL2 single-pass refraction */
+[data-glass] {
+  position: relative;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+[data-glass]:hover {
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+html.light [data-glass] {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+html.light [data-glass]:hover {
+  border-color: rgba(24, 24, 27, 0.22);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Brand gradient text & accents */
+.maxtube-gradient-text {
+  background: linear-gradient(135deg, #ff6b00 0%, #ff8a00 50%, #ffb000 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.maxtube-gradient-bg {
+  background: linear-gradient(135deg, #ff6b00 0%, #ff8a00 60%, #ffb000 100%);
+}
+
+/* Mobile safe-area helper matching shell layout */
+.safe-main-pad {
+  padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 768px) {
+  .safe-main-pad {
+    padding-bottom: 2.5rem;
+  }
+}
+
+/* Clean custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 107, 0, 0.25);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 107, 0, 0.45);
+}

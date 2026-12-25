@@ -1,0 +1,15 @@
+# Dependencies & build outputs
+node_modules/
+.next/
+out/
+.venv/
+venv/
+__pycache__/
+*.pyc
+backend/vendor/
+.env*
+.firebase/
+playwright-report/
+test-results/
+.DS_Store
+*.log
